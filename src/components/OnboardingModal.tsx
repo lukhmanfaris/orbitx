@@ -36,6 +36,7 @@ export default function OnboardingModal() {
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [editPassword, setEditPassword] = useState('');
 
   const isTeamLead = (proxyOriginalUser ?? currentUser)?.role === Role.TeamLead;
 
@@ -61,6 +62,7 @@ export default function OnboardingModal() {
     setOnboardError('');
     setOnboardSuccess('');
     setEditingUserId(null);
+    setEditPassword('');
   };
 
   return (
@@ -154,17 +156,31 @@ export default function OnboardingModal() {
                     <p className="text-xs text-neutral-400 mt-1">Leave blank to keep current code.</p>
                   </div>
 
+                  <div>
+                    <label className="block text-xs font-medium text-neutral-500 mb-1.5">Onboarding Password</label>
+                    <input
+                      type="password"
+                      className={inputClass}
+                      placeholder="Required to save changes"
+                      value={editPassword}
+                      onChange={(e) => setEditPassword(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter' && editPassword) { e.preventDefault(); handleSaveMemberEdit(editingUserId, editPassword); } }}
+                    />
+                    <p className="text-xs text-neutral-400 mt-1">Contact your Team Lead for the onboarding password</p>
+                  </div>
+
                   <div className="flex gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => handleSaveMemberEdit(editingUserId)}
-                      className="flex-1 bg-neutral-900 text-white text-sm font-medium py-2.5 rounded-xl hover:bg-neutral-800 transition-colors"
+                      onClick={() => handleSaveMemberEdit(editingUserId, editPassword)}
+                      disabled={!editPassword}
+                      className="flex-1 bg-neutral-900 text-white text-sm font-medium py-2.5 rounded-xl hover:bg-neutral-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                     >
                       Save Changes
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditingUserId(null)}
+                      onClick={() => { setEditingUserId(null); setEditPassword(''); }}
                       className="text-sm text-neutral-500 hover:text-neutral-900 px-4 py-2.5 rounded-xl hover:bg-neutral-100 transition-colors"
                     >
                       Cancel
@@ -323,6 +339,7 @@ export default function OnboardingModal() {
                                   setEditingUserName(user.username);
                                   setEditingUserRole(user.role);
                                   setEditingUserCode('');
+                                  setEditPassword('');
                                 }}
                                 className="text-xs font-medium text-neutral-400 hover:text-neutral-900 transition-colors"
                               >

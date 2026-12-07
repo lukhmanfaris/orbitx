@@ -38,7 +38,7 @@ export interface UseOnboardingReturn {
   editingUserError: string;
   setEditingUserError: (v: string) => void;
   handleOnboardMember: (e?: React.FormEvent) => void;
-  handleSaveMemberEdit: (userId: string) => void;
+  handleSaveMemberEdit: (userId: string, password: string) => void;
   handleDeleteMember: (userId: string, password: string) => Promise<{ error?: string }>;
   triggerAutoCodeGeneration: () => void;
   triggerEditAutoCodeGeneration: () => void;
@@ -108,11 +108,12 @@ export function useOnboarding({ currentUser, addToast }: UseOnboardingParams): U
     }
   };
 
-  const handleSaveMemberEdit = async (userId: string) => {
+  const handleSaveMemberEdit = async (userId: string, password: string) => {
     setEditingUserError('');
     if (!editingUserName.trim()) { setEditingUserError('Name is required.'); return; }
+    if (!password) { setEditingUserError('Onboarding password is required.'); return; }
     try {
-      const updatedUser = await apiPut<User>(`/api/users/${userId}`, { username: editingUserName, role: editingUserRole, accessCode: editingUserCode });
+      const updatedUser = await apiPut<User>(`/api/users/${userId}`, { username: editingUserName, role: editingUserRole, accessCode: editingUserCode, password });
       setDirectoryUsers(prev => prev.map(u => u.id === userId ? updatedUser : u));
       setEditingUserId(null);
       addToast?.('success', 'Member Updated', `${editingUserName}'s profile has been saved.`);

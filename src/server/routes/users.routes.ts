@@ -5,6 +5,7 @@ import { userId as generateUserId } from '../ids';
 import { User } from '../../types';
 import * as v from '../middleware/validators';
 import { handleValidation } from '../middleware/validate';
+import { checkOnboardPassword } from '../auth/onboardPassword';
 
 const stripAccessCode = ({ accessCode, ...rest }: any) => rest;
 
@@ -29,7 +30,7 @@ export default function userRoutes(deps: RouteDeps): Router {
     if (!username?.trim() || !role || !accessCode?.trim()) {
       return res.status(400).json({ error: "Username, designated position, and access code are required." });
     }
-    if (password !== process.env.ONBOARD_PASSWORD) {
+    if (!checkOnboardPassword(password)) {
       return res.status(400).json({ error: "Access Denied: Invalid Onboarding Security Password." });
     }
     const cleanCode = accessCode.trim().toUpperCase();
@@ -51,7 +52,10 @@ export default function userRoutes(deps: RouteDeps): Router {
 
   router.put('/users/:id', v.updateUser, handleValidation, async (req, res) => {
     const { id } = req.params;
-    const { username, role, accessCode } = req.body;
+    const { username, role, accessCode, password } = req.body;
+    if (!checkOnboardPassword(password)) {
+      return res.status(403).json({ error: "Invalid onboarding password" });
+    }
 
     const { data: user, error: fError } = await supabase.from('users').select('*').eq('id', id).single();
     if (fError || !user) return res.status(404).json({ error: "User not found" });
@@ -73,9 +77,8 @@ export default function userRoutes(deps: RouteDeps): Router {
 
   router.delete('/users/:id', async (req, res) => {
     const { id } = req.params;
-    const { password } = req.body as { password?: string };
-    const onboardPassword = process.env.ONBOARD_PASSWORD;
-    if (!onboardPassword || !password || password !== onboardPassword) {
+    const { password } = (req.body ?? {}) as { password?: unknown };
+    if (!checkOnboardPassword(password)) {
       return res.status(403).json({ error: "Invalid onboarding password" });
     }
     const { data: user, error: fError } = await supabase.from('users').select('id').eq('id', id).single();
